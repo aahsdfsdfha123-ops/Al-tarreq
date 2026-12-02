@@ -17789,7 +17789,7 @@ window.ALA_DATA = {
       ],
       "apps": "تطبيق Egyptian National Railways",
       "status": "reported",
-      "note": "الموقع رسمي، والأرقام من بيان الهيئة منقول في الصحافة.",
+      "note": "الموقع رسمي واتأكدنا منه (صفحة الحجز). الأرقام من بيان الهيئة منقول في الصحافة، ومواعيد وأسعار القاهرة والإسكندرية لسه من مصادر تجميعية مش من الموقع.",
       "source": [
         "s-enr",
         "s-enr-phone"
@@ -17800,7 +17800,7 @@ window.ALA_DATA = {
       "type": "bus",
       "name": "سوبر جيت (الاتحاد العربي للنقل البري والسياحة)",
       "site": "",
-      "siteNote": "الموقع المذكور في الصحافة www.superjet.com.eg، وفيه تضارب مع دومين eg-bus.com، فلازم نتأكد قبل وضع رابط.",
+      "siteNote": "رحلات وأسعار سوبر جيت في التطبيق مأخوذة من صفحة حجز سوبر جيت على منصة transport-ticket.com، ولسه ما اتأكدناش إن الدومين تابع للشركة. موقع ظاهر للشركة: superjet-eg.com. الأرقام من الصحافة.",
       "phones": [
         {
           "label": "الخط الساخن",
@@ -17812,8 +17812,9 @@ window.ALA_DATA = {
         }
       ],
       "status": "reported",
-      "note": "شركة حكومية.",
+      "note": "شركة حكومية. الرحلات والأسعار من صفحة حجز سوبر جيت على منصة transport-ticket.com، ملكية الدومين للشركة غير مؤكدة. الأرقام من الصحافة.",
       "source": [
+        "s-superjet-site",
         "s-youm7-superjet-hot"
       ]
     },
@@ -17899,9 +17900,10 @@ window.ALA_DATA = {
           "num": "19567"
         }
       ],
-      "status": "reported",
-      "note": "شركة خاصة، وفي تطبيق على جوجل بلاي.",
+      "status": "confirmed",
+      "note": "شركة خاصة، وفي تطبيق على جوجل بلاي. الرحلات والأسعار من موقع الحجز الرسمي.",
       "source": [
+        "s-gobus-site",
         "s-gobus",
         "s-gobus-hot"
       ]
@@ -18120,7 +18122,7 @@ window.ALA_DATA = {
       "date": "2026-12-02"
     },
     "s-superjet-site": {
-      "title": "موقع حجز سوبر جيت الرسمي (superjet.transport-ticket.com)",
+      "title": "صفحة حجز سوبر جيت (superjet.transport-ticket.com، منصة تذاكر؛ ملكية الدومين غير مؤكدة)",
       "url": "https://superjet.transport-ticket.com/?retailerPartnerNumber=755737&marketingCarrierCode=SUJT&locale=en",
       "date": "2026-12-02"
     },
