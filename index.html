@@ -59,6 +59,7 @@
       </details>
     </section>
 
+    <a class="dl" id="dlApk" href="https://github.com/aahsdfsdfha123-ops/Al-tarreq/releases/latest" hidden rel="noopener">تحميل التطبيق للأندرويد (APK)</a>
     <p class="soon">قريبًا: يمكنك الحجز من هنا</p>
 
     <nav class="tabs" id="tabs" aria-label="أقسام الصفحة">
@@ -117,12 +118,57 @@
   </div>
 
   <script src="data.js"></script>
-  <script src="app.js"></script>
+  <script>
+    // داخل التطبيق (file://): نجيب data.js من الموقع، وفيه نسخة جوه التطبيق احتياطي لو مفيش نت أو الملف بايظ.
+    (function(){
+      var REMOTE="https://aahsdfsdfha123-ops.github.io/Al-tarreq/data.js";
+      var loaded=false;
+      function load(){ if(loaded) return; loaded=true; var s=document.createElement("script"); s.src="app.js"; document.body.appendChild(s); }
+      if(location.protocol!=="file:"){ load(); return; }
+      var base=window.ALA_DATA;
+      function ok(d){
+        try{
+          return !!d && Array.isArray(d.routes) && Array.isArray(d.companies) && d.sources && typeof d.sources==="object" &&
+            typeof d.lastChecked==="string" && d.routes.length>=Math.floor(base.routes.length*0.8) &&
+            d.routes.every(function(r){ return r && r.id && r.from && r.to && Array.isArray(r.offers) && Array.isArray(r.stations); });
+        }catch(e){ return false; }
+      }
+      function fresh(d){ return d.lastChecked>=base.lastChecked; }
+      function parse(t){
+        try{
+          var i=t.indexOf("window.ALA_DATA"); if(i<0) return null;
+          var d=JSON.parse(t.slice(t.indexOf("=",i)+1, t.lastIndexOf(";")));
+          return ok(d)?d:null;
+        }catch(e){ return null; }
+      }
+      try{ var c=localStorage.getItem("remoteData2"); if(c){ var cd=JSON.parse(c); if(ok(cd)&&fresh(cd)) window.ALA_DATA=cd; } }catch(e){}
+      var timer=setTimeout(load,3500);
+      try{
+        var ac=("AbortController" in window)?new AbortController():null;
+        if(ac) setTimeout(function(){ ac.abort(); },3300);
+        fetch(REMOTE+"?t="+Date.now(),{cache:"no-store",signal:ac?ac.signal:undefined})
+          .then(function(r){ if(!r.ok) throw new Error("http"); return r.text(); })
+          .then(function(t){
+            var d=parse(t);
+            if(d&&fresh(d)){ window.ALA_DATA=d; try{ localStorage.setItem("remoteData2",JSON.stringify(d)); }catch(e){} }
+          })
+          .catch(function(){})
+          .then(function(){ clearTimeout(timer); load(); });
+      }catch(e){ clearTimeout(timer); load(); }
+    })();
+  </script>
   <script>
     // تسجيل الـ service worker (بيشتغل على HTTPS أو localhost بس)
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
       navigator.serviceWorker.register("sw.js");
     }
+  </script>
+<script>
+    // زرار تحميل الـ APK: يظهر في الموقع بس، مش جوه التطبيق ولا لو الموقع متثبت كتطبيق.
+    (function(){
+      var inApp=location.protocol==="file:"||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
+      var b=document.getElementById("dlApk"); if(b&&!inApp) b.hidden=false;
+    })();
   </script>
 </body>
 </html>
