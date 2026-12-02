@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#011f1f">
+  <title>ع الطريق | دليل القطارات والأتوبيسات</title>
+  <link rel="icon" href="favicon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ع الطريق">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="style.css">
+  <script>try{if(sessionStorage.getItem("introSeen")!=="1")document.documentElement.style.overflow="hidden";}catch(e){}</script>
+</head>
+<body>
+  <div id="intro" class="intro" style="background:#011f1f url(intro-poster.jpg) center/cover no-repeat">
+    <video id="introVid" src="intro.mp4" poster="intro-poster.jpg" muted playsinline preload="auto" disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" tabindex="-1"></video>
+  </div>
+  <header class="hero">
+    <div class="wrap hero-in">
+      <img class="logo" src="icon.png" alt="شعار ع الطريق" width="72" height="72">
+      <div>
+        <h1>ع الطريق</h1>
+        <p class="tag" id="tagline"></p>
+      </div>
+      <button type="button" class="signbtn" id="signupBtn">تسجيل</button>
+      <button type="button" class="infobtn" id="infoBtn" aria-expanded="false" aria-controls="infoBox" title="آخر مراجعة ومعنى العلامات">ⓘ</button>
+    </div>
+  </header>
+
+  <div class="wrap"><div class="notice" id="infoBox" role="note" hidden>
+      <strong>آخر مراجعة: <span id="lastChecked"></span></strong>
+      <p>ع الطريق: دليل بسيط لمواعيد وأسعار القطارات والأتوبيسات بين المدن.</p>
+      <p>المواعيد والأسعار بتتغير. <span class="badge reported">مذكور في مصدر</span> يعني لسه ما اتأكدتش من الشركة نفسها، و<span class="badge conflict">متضارب</span> يعني المصادر مختلفة، و<span class="badge confirmed">متأكد</span> يعني اتأكد من الشركة. اتأكد من الشركة قبل ما تسافر أو تدفع.</p>
+  </div></div>
+
+  <main class="wrap">
+    <section class="picker" aria-label="اختار رحلتك">
+      <h2>تسافر بإيه؟</h2>
+      <div class="modes" id="modes">
+        <button type="button" data-mode="train" class="on"><svg class="ico" viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l2-4M15 21l-2-4"/><circle cx="9" cy="14" r=".6" fill="currentColor"/><circle cx="15" cy="14" r=".6" fill="currentColor"/><path d="M9 6.5h6"/></svg>قطار</button>
+        <button type="button" data-mode="bus"><svg class="ico" viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M7 18v2.5M17 18v2.5"/><circle cx="8" cy="14.5" r=".6" fill="currentColor"/><circle cx="16" cy="14.5" r=".6" fill="currentColor"/><path d="M8 6.5h8"/></svg>أتوبيس</button>
+      </div>
+      <label>المسار
+        <select id="selRoute"></select>
+      </label>
+      <p id="routeSummary" class="muted"></p>
+      <details class="opt">
+        <summary>فلتر اختياري: الشركة والمحطة</summary>
+        <label>الشركة
+          <select id="selCompany"></select>
+        </label>
+        <label>محطة الانطلاق
+          <select id="selStation"></select>
+        </label>
+      </details>
+    </section>
+
+    <p class="soon">قريبًا: يمكنك الحجز من هنا</p>
+
+    <nav class="tabs" id="tabs" aria-label="أقسام الصفحة">
+      <button type="button" data-tab="trips" class="on">الرحلات</button>
+      <button type="button" data-tab="companies">الشركات</button>
+      <button type="button" data-tab="sources">المصادر</button>
+    </nav>
+
+    <section id="tab-trips" class="panel">
+      <div id="results"></div>
+      <p class="muted small" id="routeOther"></p>
+    </section>
+
+    <section id="tab-companies" class="panel" hidden>
+      <div class="filters" id="coFilters">
+        <button type="button" data-f="all" class="on">الكل</button>
+        <button type="button" data-f="train">قطارات</button>
+        <button type="button" data-f="bus">أتوبيس</button>
+      </div>
+      <div id="coList" class="cards"></div>
+    </section>
+
+    <section id="tab-sources" class="panel" hidden>
+      <p class="muted">المعلومات اتجمعت من المصادر دي. أغلبها أخبار ومواقع تجميعية، مش مواقع الشركات نفسها.</p>
+      <ol id="srcList" class="plain src"></ol>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <form class="signup" id="signupForm" novalidate>
+        <strong>سيب بياناتك علشان نبلغك لما الحجز يشتغل</strong>
+        <div class="sg-type" role="radiogroup" aria-label="طريقة التواصل">
+          <label><input type="radio" name="ct" value="email" checked> إيميل</label>
+          <label><input type="radio" name="ct" value="phone"> رقم موبايل</label>
+        </div>
+        <input type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" dir="ltr" required>
+        <button type="submit">تسجيل</button>
+        <p class="small muted sgmsg">هنستخدم بياناتك لإبلاغك بخدمة الحجز بس.</p>
+      </form>
+      <p>النسخة الرسمية. المواعيد والأسعار تقريبية وبتتغير، اتأكد من الشركة قبل الحجز.</p>
+    </div>
+  </footer>
+
+  <div class="signup-card" id="signupCard" hidden role="dialog" aria-label="التسجيل">
+    <form class="signup" novalidate>
+      <strong>سيب بياناتك علشان نبلغك لما الحجز يشتغل</strong>
+      <div class="sg-type" role="radiogroup" aria-label="طريقة التواصل">
+        <label><input type="radio" name="ct2" value="email" checked> إيميل</label>
+        <label><input type="radio" name="ct2" value="phone"> رقم موبايل</label>
+      </div>
+      <input type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" dir="ltr" required>
+      <div class="sg-row"><button type="submit">تسجيل</button><button type="button" id="sgLater" class="ghost">بعدين</button></div>
+      <p class="small muted sgmsg">هنستخدم بياناتك لإبلاغك بخدمة الحجز بس.</p>
+    </form>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+  <script>
+    // تسجيل الـ service worker (بيشتغل على HTTPS أو localhost بس)
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+      navigator.serviceWorker.register("sw.js");
+    }
+  </script>
+</body>
+</html>
