@@ -1,6 +1,6 @@
 // Service worker: بيخزن ملفات الموقع والبيانات علشان يفتح من غير نت.
 // لما تغيّر أي ملف (خصوصاً data.js) غيّر رقم VERSION هنا علشان التحديث يوصل للمستخدمين.
-const VERSION = "v20";
+const VERSION = "v21";
 const CACHE = "ala-el-tareeq-" + VERSION;
 const FILES = [
   "./", "./index.html", "./style.css", "./app.js", "./data.js",
