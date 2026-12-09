@@ -34,7 +34,7 @@
   <div class="wrap"><div class="notice" id="infoBox" role="note" hidden>
       <strong>آخر مراجعة: <span id="lastChecked"></span></strong>
       <p>ع الطريق: دليل بسيط لمواعيد وأسعار القطارات والأتوبيسات بين المدن.</p>
-      <p>المواعيد والأسعار بتتغير. <span class="badge reported">مذكور في مصدر</span> يعني لسه ما اتأكدتش من الشركة نفسها، و<span class="badge conflict">متضارب</span> يعني المصادر مختلفة، و<span class="badge confirmed">متأكد</span> يعني اتأكد من الشركة. اتأكد من الشركة قبل ما تسافر أو تدفع.</p>
+      <p>المواعيد والأسعار جاية من مواقع الشركات الرسمية نفسها. السعر والميعاد وقت آخر تحديث وممكن يتغيروا من يوم لتاني، فاتأكد من الشركة قبل ما تسافر أو تدفع.</p>
   </div></div>
 
   <main class="wrap">
@@ -49,7 +49,7 @@
       </label>
       <p id="routeSummary" class="muted"></p>
       <details class="opt">
-        <summary>فلتر اختياري: الشركة والمحطة</summary>
+        <summary id="optSummary">فلتر اختياري: الشركة والمحطة</summary>
         <label>الشركة
           <select id="selCompany"></select>
         </label>
@@ -83,7 +83,7 @@
     </section>
 
     <section id="tab-sources" class="panel" hidden>
-      <p class="muted">المعلومات اتجمعت من المصادر دي. أغلبها أخبار ومواقع تجميعية، مش مواقع الشركات نفسها.</p>
+      <p class="muted">المعلومات كلها من المصادر الرسمية: مواقع الشركات نفسها، وسجل غرفة شركات السياحة. تحت كل مصدر تاريخ آخر مرة اتفتح فيها.</p>
       <ol id="srcList" class="plain src"></ol>
     </section>
   </main>
@@ -100,7 +100,7 @@
         <button type="submit">تسجيل</button>
         <p class="small muted sgmsg">هنستخدم بياناتك لإبلاغك بخدمة الحجز بس.</p>
       </form>
-      <p>النسخة الرسمية. المواعيد والأسعار تقريبية وبتتغير، اتأكد من الشركة قبل الحجز.</p>
+      <p>النسخة الرسمية. المواعيد والأسعار من مواقع الشركات الرسمية وبتتغير، اتأكد من الشركة قبل الحجز.</p>
     </div>
   </footer>
 
@@ -130,7 +130,7 @@
         try{
           return !!d && Array.isArray(d.routes) && Array.isArray(d.companies) && d.sources && typeof d.sources==="object" &&
             typeof d.lastChecked==="string" && d.routes.length>=Math.floor(base.routes.length*0.8) &&
-            d.routes.every(function(r){ return r && r.id && r.from && r.to && Array.isArray(r.offers) && Array.isArray(r.stations); });
+            d.routes.every(function(r){ return r && r.id && r.from && r.to && Array.isArray(r.offers) && (!r.stations || Array.isArray(r.stations)); });
         }catch(e){ return false; }
       }
       function fresh(d){ return d.lastChecked>=base.lastChecked; }

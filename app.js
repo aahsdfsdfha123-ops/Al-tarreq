@@ -8,7 +8,7 @@
 
   function el(tag, cls, html){ var e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; }
   function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
-  function badge(st){ return '<span class="badge '+st+'">'+BADGE[st]+'</span>'; }
+  function badge(st){ return (st&&BADGE[st])?'<span class="badge '+st+'">'+BADGE[st]+'</span>':""; }
   function srcLinks(ids){
     if(!ids) return "";
     if(!Array.isArray(ids)) ids=[ids];
@@ -19,12 +19,14 @@
     var m=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"], p=iso.split("-");
     return parseInt(p[2],10)+" "+m[parseInt(p[1],10)-1]+" "+p[0];
   }
+  function priceTxt(p){ var s=String(p==null?"":p).trim(); if(!s) return ""; if(/[0-9]$/.test(s)&&!/ج$/.test(s)) s+=" ج"; return s; }
   function nowHM(){ var d=new Date(); return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2); }
 
   $("lastChecked").textContent = arDate(D.lastChecked);
 
   var mode = "train", route = null, offerFilter = "all", stationFilter = "all";
-  function stationById(r,id){ return r.stations.filter(function(s){return s.id===id;})[0]; }
+  function stationById(r,id){ if(!r||!Array.isArray(r.stations)) return null; return r.stations.filter(function(s){return s.id===id;})[0]; }
+  function hasStations(){ return !!(route&&Array.isArray(route.stations)&&route.stations.length); }
 
   // ---------- القوائم ----------
   function modeOffers(r){ return r.offers.filter(function(of){return of.mode===mode;}); }
@@ -38,7 +40,9 @@
   }
   function fillCompanies(){
     var s=$("selCompany"); s.innerHTML="";
-    var o=document.createElement("option"); o.value="all"; o.textContent="كل الشركات ("+modeOffers(route).length+")"; s.appendChild(o);
+    var cos={}, nco=0;
+    modeOffers(route).forEach(function(of){ if(!cos[of.companyId]){ cos[of.companyId]=1; nco++; } });
+    var o=document.createElement("option"); o.value="all"; o.textContent="كل الشركات ("+nco+")"; s.appendChild(o);
     modeOffers(route).forEach(function(of){
       var c=company(of.companyId);
       var op=document.createElement("option"); op.value=of.id; var dup=modeOffers(route).filter(function(x){return x.companyId===of.companyId;}).length>1; op.textContent=(dup?of.label:(c?c.name.split(" (")[0]:of.label))+" ("+MODE[of.mode]+")"; s.appendChild(op);
@@ -47,6 +51,9 @@
   }
   function fillStations(){
     var s=$("selStation"); s.innerHTML="";
+    var lab=s.parentNode; if(lab&&lab.tagName==="LABEL") lab.hidden=!hasStations();
+    var sm=$("optSummary"); if(sm) sm.textContent=hasStations()?"فلتر اختياري: الشركة والمحطة":"فلتر اختياري: الشركة";
+    if(!hasStations()){ stationFilter="all"; return; }
     var o=document.createElement("option"); o.value="all"; o.textContent="كل المحطات"; s.appendChild(o);
     var seen={};
     modeOffers(route).forEach(function(of){
@@ -90,7 +97,7 @@
           '<div><strong>'+esc(t.type)+'</strong>'+(t.no?' <span class="no">قطار '+esc(t.no)+'</span>':"")+'</div>'+
           '<div class="meta">'+(t.dur?'المدة '+esc(t.dur):"")+'</div>'+
           '<div class="meta">'+(t.note?esc(t.note):"")+'</div>'+
-          '<div class="pr">'+(t.price?esc(t.price)+' '+badge(of.status):'<span class="muted">السعر مش في المصدر</span>')+'</div>'));
+          '<div class="pr">'+(t.price?esc(priceTxt(t.price))+' '+badge(of.status):'<span class="muted">السعر مش في المصدر</span>')+'</div>'));
       });
       var msg=rows.length+" رحلة من "+of.trips.length;
       if(state==="later") msg+=" (بعد "+n+" بتوقيت جهازك)";
@@ -115,7 +122,8 @@
       }).join("")+'</div>';
       more("أنواع القطارات والأسعار",ch);
     }
-    // المحطات
+    // المحطات (بتظهر لو البيانات فيها محطات)
+    if(Array.isArray(of.from)&&of.from.length&&Array.isArray(of.to)){
     var sh='<h4>أماكن الركوب</h4><ul class="plain">';
     of.from.forEach(function(id){ var st=stationById(route,id); if(!st) return;
       sh+='<li'+(id===stationFilter?' class="hl"':"")+'>'+esc(st.name)+' '+badge(st.status)+(st.note?'<div class="small muted">'+esc(st.note)+'</div>':"")+'</li>'; });
@@ -124,6 +132,7 @@
       sh+='<li>'+esc(st.name)+' '+badge(st.status)+(st.note?'<div class="small muted">'+esc(st.note)+'</div>':"")+'</li>'; });
     sh+='</ul>';
     more("أماكن الركوب والوصول",sh);
+    }
     // ملاحظات + إزاي تحجز
     var bk=(route.booking&&route.booking[of.mode])||[];
     var nh=(of.note?'<p class="muted small">'+esc(of.note)+'</p>':"")+(bk.length?'<h4>إزاي تحجز</h4><ul class="plain">'+bk.map(function(t){return '<li>'+esc(t)+'</li>';}).join("")+'</ul>':"");
@@ -142,7 +151,7 @@
     var shown=0;
     modeOffers(route).forEach(function(of){
       if(offerFilter!=="all" && of.id!==offerFilter) return;
-      if(stationFilter!=="all" && of.from.indexOf(stationFilter)<0) return;
+      if(hasStations() && stationFilter!=="all" && of.from.indexOf(stationFilter)<0) return;
       box.appendChild(renderOffer(of)); shown++;
     });
     if(!shown) box.appendChild(el("p","muted","مفيش رحلات بالاختيار ده. غيّر الشركة أو المحطة."));
@@ -170,7 +179,7 @@
     var box=$("coList"); box.innerHTML="";
     D.companies.filter(function(c){return cf==="all"||c.type===cf;}).forEach(function(c){
       var h='<div class="row-top"><h4>'+esc(c.name)+'</h4>'+badge(c.status)+'</div>';
-      h+='<p class="muted small">'+(c.type==="train"?"قطارات":"أتوبيس")+'</p>';
+      h+='<p class="muted small">'+(c.type==="train"?"قطارات":"أتوبيس")+(c.full?' · '+esc(c.full):"")+'</p>';
       if(c.note) h+='<p class="small">'+esc(c.note)+'</p>';
       if(c.site) h+='<a class="btnlink" href="'+esc(c.site)+'" target="_blank" rel="noopener">الموقع</a>';
       else if(c.siteNote) h+='<p class="small muted">'+esc(c.siteNote)+'</p>';
