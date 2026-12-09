@@ -1,6 +1,6 @@
 // Service worker: بيخزن ملفات الموقع والبيانات علشان يفتح من غير نت.
 // لما تغيّر أي ملف (خصوصاً data.js) غيّر رقم VERSION هنا علشان التحديث يوصل للمستخدمين.
-const VERSION = "v27";
+const VERSION = "v28";
 const CACHE = "ala-el-tareeq-" + VERSION;
 const FILES = [
   "./", "./index.html", "./style.css", "./app.js", "./data.js",
@@ -22,10 +22,12 @@ self.addEventListener("activate", (e) => {
 });
 
 // الملفات: من النت لو متاح (علشان البيانات تتحدث)، ولو مفيش نت من الكاش.
+// صفحات التنقل بتتأكد من السيرفر كل مرة (no-cache) علشان ما تعلقش على نسخة قديمة متخزنة.
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
+  const opts = e.request.mode === "navigate" ? { cache: "no-cache" } : undefined;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, opts)
       .then((res) => {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(e.request, copy));
