@@ -1,182 +1,192 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#011f1f">
-  <title>ع الطريق | دليل القطارات والأتوبيسات</title>
-  <link rel="icon" href="favicon.png">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="ع الطريق">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="stylesheet" href="style.css">
-  <script>try{if(sessionStorage.getItem("introSeen")!=="1")document.documentElement.style.overflow="hidden";}catch(e){}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f5f1">
+<title>ع الطريق | دليل القطارات والأتوبيسات</title>
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="intro" class="intro" style="background:#011f1f url(intro-poster.jpg) center/cover no-repeat">
-    <video id="introVid" src="intro.mp4" poster="intro-poster.jpg" muted playsinline preload="auto" disablepictureinpicture controlslist="nodownload nofullscreen noremoteplayback" tabindex="-1"></video>
-  </div>
-  <header class="hero">
-    <div class="wrap hero-in">
-      <img class="logo" src="icon.png" alt="شعار ع الطريق" width="72" height="72">
-      <div>
-        <h1>ع الطريق</h1>
-        <p class="tag" id="tagline"></p>
+
+<div class="app" id="app">
+
+  <header class="topbar" id="topbar">
+    <div class="topbar-in">
+      <div class="brand">
+        <img class="brand-icon" src="icon-192.png" alt="">
+        <div class="brand-txt">
+          <h1>ع الطريق</h1>
+          <p>قطارات وأتوبيسات بين المدن</p>
+        </div>
       </div>
-      <button type="button" class="signbtn" id="signupBtn">تسجيل</button>
-      <button type="button" class="infobtn" id="infoBtn" aria-expanded="false" aria-controls="infoBox" title="آخر مراجعة ومعنى العلامات">ⓘ</button>
+      <div class="search">
+        <svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="دوّر على مدينة أو خط" aria-label="بحث عن مدينة أو خط">
+        <button type="button" class="search-x" id="qx" aria-label="مسح البحث" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="chips" id="quickChips" aria-label="خطوط سريعة"></div>
     </div>
   </header>
 
-  <div class="wrap"><div class="notice" id="infoBox" role="note" hidden>
-      <strong>آخر مراجعة: <span id="lastChecked"></span></strong>
-      <p>ع الطريق: دليل بسيط لمواعيد وأسعار القطارات والأتوبيسات بين المدن.</p>
-      <p>المواعيد والأسعار جاية من مواقع الشركات الرسمية نفسها. السعر والميعاد وقت آخر تحديث وممكن يتغيروا من يوم لتاني، فاتأكد من الشركة قبل ما تسافر أو تدفع.</p>
-  </div></div>
+  <main class="screens" id="screens">
 
-  <main class="wrap">
-    <section class="picker" aria-label="اختار رحلتك">
-      <h2>تسافر بإيه؟</h2>
-      <div class="modes" id="modes">
-        <button type="button" data-mode="train" class="on"><svg class="ico" viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l2-4M15 21l-2-4"/><circle cx="9" cy="14" r=".6" fill="currentColor"/><circle cx="15" cy="14" r=".6" fill="currentColor"/><path d="M9 6.5h6"/></svg>قطار</button>
-        <button type="button" data-mode="bus"><svg class="ico" viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M7 18v2.5M17 18v2.5"/><circle cx="8" cy="14.5" r=".6" fill="currentColor"/><circle cx="16" cy="14.5" r=".6" fill="currentColor"/><path d="M8 6.5h8"/></svg>أتوبيس</button>
+    <!-- الرئيسية -->
+    <section class="screen" id="s-home">
+      <a class="apk" id="dlApk" href="https://github.com/aahsdfsdfha123-ops/Al-tarreq/releases/latest" rel="noopener" hidden>
+        <span class="apk-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/></svg></span>
+        <span class="apk-txt"><b>حمّل التطبيق للأندرويد</b><small id="apkVer">ملف APK</small></span>
+        <span class="apk-go">تحميل</span>
+      </a>
+
+      <div id="searchPanel" hidden>
+        <p class="sec-title">نتايج البحث</p>
+        <div id="searchList" class="stack"></div>
       </div>
-      <label>المسار
-        <select id="selRoute"></select>
-      </label>
-      <p id="routeSummary" class="muted"></p>
-      <details class="opt">
-        <summary id="optSummary">فلتر اختياري: الشركة والمحطة</summary>
-        <label>الشركة
-          <select id="selCompany"></select>
-        </label>
-        <label>محطة الانطلاق
-          <select id="selStation"></select>
-        </label>
-      </details>
-    </section>
 
-    <a class="dl" id="dlApk" href="https://github.com/aahsdfsdfha123-ops/Al-tarreq/releases/latest" hidden rel="noopener">تحميل التطبيق للأندرويد (APK)</a>
-    <p class="soon">قريبًا: يمكنك الحجز من هنا</p>
-
-    <nav class="tabs" id="tabs" aria-label="أقسام الصفحة">
-      <button type="button" data-tab="trips" class="on">الرحلات</button>
-      <button type="button" data-tab="companies">الشركات</button>
-      <button type="button" data-tab="sources">المصادر</button>
-    </nav>
-
-    <section id="tab-trips" class="panel">
-      <div id="results"></div>
-      <p class="muted small" id="routeOther"></p>
-    </section>
-
-    <section id="tab-companies" class="panel" hidden>
-      <div class="filters" id="coFilters">
-        <button type="button" data-f="all" class="on">الكل</button>
-        <button type="button" data-f="train">قطارات</button>
-        <button type="button" data-f="bus">أتوبيس</button>
+      <div id="routePanel">
+        <div class="route-head" id="routeHead"></div>
+        <div id="offers" class="stack"></div>
       </div>
-      <div id="coList" class="cards"></div>
     </section>
 
-    <section id="tab-sources" class="panel" hidden>
-      <p class="muted">المعلومات كلها من المصادر الرسمية: مواقع الشركات نفسها، وسجل غرفة شركات السياحة. تحت كل مصدر تاريخ آخر مرة اتفتح فيها.</p>
-      <ol id="srcList" class="plain src"></ol>
+    <!-- رحلاتي -->
+    <section class="screen" id="s-trips" hidden>
+      <div class="screen-head">
+        <h2>رحلاتي</h2>
+        <p class="muted" id="tripsCount"></p>
+      </div>
+      <div id="savedList" class="stack"></div>
     </section>
+
+    <!-- الشركات -->
+    <section class="screen" id="s-companies" hidden>
+      <div class="screen-head">
+        <h2>الشركات</h2>
+        <p class="muted">شركات القطارات والأتوبيسات اللي عندنا بياناتها، مع روابط مواقعها الرسمية.</p>
+      </div>
+      <div id="companyList" class="stack"></div>
+    </section>
+
+    <!-- المصادر -->
+    <section class="screen" id="s-sources" hidden>
+      <div class="screen-head">
+        <h2>المصادر</h2>
+        <p class="muted">كل الأرقام والمواعيد في التطبيق جاية من مصادر رسمية: مواقع الشركات نفسها وسجل غرفة شركات السياحة. مفيش هنا ولا معلومة من خبر أو موقع تجميعي.</p>
+      </div>
+      <div id="sourceList" class="stack"></div>
+    </section>
+
+    <!-- معلومات -->
+    <section class="screen" id="s-info" hidden>
+      <div class="screen-head">
+        <h2>معلومات</h2>
+      </div>
+      <div class="stack">
+        <article class="card">
+          <h3 class="card-title">سيب بياناتك</h3>
+          <p class="muted small">هنبلغك أول ما خدمة الحجز تشتغل. التسجيل اختياري ومش لازم تسجل علشان تستخدم التطبيق.</p>
+          <form class="signup" id="signupForm" novalidate>
+            <div class="sg-type" role="radiogroup" aria-label="طريقة التواصل">
+              <label><input type="radio" name="ct" value="email" checked> إيميل</label>
+              <label><input type="radio" name="ct" value="phone"> رقم موبايل</label>
+            </div>
+            <input type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" dir="ltr" required aria-label="الإيميل">
+            <button type="submit" class="btn-primary">تسجيل</button>
+            <p class="small muted sgmsg" role="status"></p>
+          </form>
+        </article>
+
+        <article class="card">
+          <h3 class="card-title">عن التطبيق</h3>
+          <p class="muted">ع الطريق دليل لمواعيد وأسعار القطارات والأتوبيسات بين المدن المصرية. بيفتح من غير نت، وبيخليك تحفظ الرحلات اللي تهمك في رحلاتي.</p>
+          <p class="muted small">التطبيق مش تابع لأي شركة نقل، ومش بيبيع تذاكر ومش بيحجز.</p>
+        </article>
+
+        <article class="card">
+          <h3 class="card-title">البيانات</h3>
+          <p class="data-date">آخر تحديث للبيانات: <strong id="dataDate"></strong></p>
+          <p class="muted small" id="netState"></p>
+          <button type="button" class="btn-primary" id="refreshBtn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 5v6h-6"/></svg>
+            تحديث البيانات
+          </button>
+          <p class="small" id="refreshMsg" role="status"></p>
+        </article>
+
+        <article class="card">
+          <h3 class="card-title">إزاي تحجز</h3>
+          <p class="muted small">التطبيق بيوريك المواعيد والأسعار بس. الحجز بيتم من الشركة نفسها:</p>
+          <ul class="links">
+            <li><a href="https://www.enr.gov.eg/En/" target="_blank" rel="noopener">السكة الحديد: موقع الحجز الرسمي أو تطبيق الهيئة أو شبابيك المحطات</a></li>
+            <li><a href="https://go-bus.com/en" target="_blank" rel="noopener">جو باص: موقع الحجز الرسمي</a></li>
+            <li><a href="https://bluebus.com.eg/ar" target="_blank" rel="noopener">بلو باص: موقع الحجز الرسمي أو 16128</a></li>
+            <li><a href="https://otobeesy.com/" target="_blank" rel="noopener">أتوبيسي: موقع الحجز الرسمي</a></li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <h3 class="card-title">الخصوصية</h3>
+          <p class="muted small">مفيش إعلانات ولا تتبع، واللي بيتخزن على جهازك هو رحلاتك المحفوظة بس. لو سجلت إيميلك أو رقمك بنفسك في خانة التسجيل، بنستخدمهم بس علشان نبلغك لما الحجز يشتغل.</p>
+          <a class="btn-ghost" href="privacy.html">اقرأ سياسة الخصوصية</a>
+        </article>
+
+        <article class="card">
+          <h3 class="card-title">ملاحظة مهمة</h3>
+          <p class="muted small">المواعيد والأسعار وقت آخر تحديث، وممكن تتغير من يوم لتاني. التطبيق مش بيعرض أسعار لحظية ولا بيأكد وجود أماكن. اتأكد من الشركة قبل ما تسافر أو تدفع.</p>
+        </article>
+
+        <p class="version" id="version"></p>
+      </div>
+    </section>
+
   </main>
 
-  <footer class="foot">
-    <div class="wrap">
-      <form class="signup" id="signupForm" novalidate>
-        <strong>سيب بياناتك علشان نبلغك لما الحجز يشتغل</strong>
-        <div class="sg-type" role="radiogroup" aria-label="طريقة التواصل">
-          <label><input type="radio" name="ct" value="email" checked> إيميل</label>
-          <label><input type="radio" name="ct" value="phone"> رقم موبايل</label>
-        </div>
-        <input type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" dir="ltr" required>
-        <button type="submit">تسجيل</button>
-        <p class="small muted sgmsg">هنستخدم بياناتك لإبلاغك بخدمة الحجز بس.</p>
-      </form>
-      <p>النسخة الرسمية. المواعيد والأسعار من مواقع الشركات الرسمية وبتتغير، اتأكد من الشركة قبل الحجز.</p>
-    </div>
-  </footer>
+  <nav class="tabbar" id="tabbar" aria-label="أقسام التطبيق">
+    <button type="button" data-tab="home" class="on">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5L12 4l8 6.5V20a1 1 0 01-1 1h-4v-6H9v6H5a1 1 0 01-1-1z"/></svg>
+      <span>الرئيسية</span>
+    </button>
+    <button type="button" data-tab="trips">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10a1 1 0 011 1v15l-6-4-6 4V5a1 1 0 011-1z"/></svg>
+      <span>رحلاتي</span>
+    </button>
+    <button type="button" data-tab="companies">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="12" rx="3"/><path d="M4 11h16M7 17v2M17 17v2"/></svg>
+      <span>الشركات</span>
+    </button>
+    <button type="button" data-tab="sources">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 007 0l2-2a5 5 0 00-7-7l-1 1"/><path d="M14 11a5 5 0 00-7 0l-2 2a5 5 0 007 7l1-1"/></svg>
+      <span>المصادر</span>
+    </button>
+    <button type="button" data-tab="info">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.4"/></svg>
+      <span>معلومات</span>
+    </button>
+  </nav>
 
-  <div class="signup-card" id="signupCard" hidden role="dialog" aria-label="التسجيل">
-    <form class="signup" novalidate>
-      <strong>سيب بياناتك علشان نبلغك لما الحجز يشتغل</strong>
-      <div class="sg-type" role="radiogroup" aria-label="طريقة التواصل">
-        <label><input type="radio" name="ct2" value="email" checked> إيميل</label>
-        <label><input type="radio" name="ct2" value="phone"> رقم موبايل</label>
-      </div>
-      <input type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" dir="ltr" required>
-      <div class="sg-row"><button type="submit">تسجيل</button><button type="button" id="sgLater" class="ghost">بعدين</button></div>
-      <p class="small muted sgmsg">هنستخدم بياناتك لإبلاغك بخدمة الحجز بس.</p>
-    </form>
-  </div>
+</div>
 
-  <script src="data.js"></script>
-  <script>
-    // داخل التطبيق (file://): نجيب data.js من الموقع، وفيه نسخة جوه التطبيق احتياطي لو مفيش نت أو الملف بايظ.
-    (function(){
-      var REMOTE="https://aahsdfsdfha123-ops.github.io/Al-tarreq/data.js";
-      var loaded=false;
-      function load(){ if(loaded) return; loaded=true; var s=document.createElement("script"); s.src="app.js"; document.body.appendChild(s); }
-      if(location.protocol!=="file:"){ load(); return; }
-      var base=window.ALA_DATA;
-      function ok(d){
-        try{
-          return !!d && Array.isArray(d.routes) && Array.isArray(d.companies) && d.sources && typeof d.sources==="object" &&
-            typeof d.lastChecked==="string" && d.routes.length>=Math.floor(base.routes.length*0.8) &&
-            d.routes.every(function(r){ return r && r.id && r.from && r.to && Array.isArray(r.offers) && (!r.stations || Array.isArray(r.stations)); });
-        }catch(e){ return false; }
-      }
-      function fresh(d){ return d.lastChecked>=base.lastChecked; }
-      function parse(t){
-        try{
-          var i=t.indexOf("window.ALA_DATA"); if(i<0) return null;
-          var d=JSON.parse(t.slice(t.indexOf("=",i)+1, t.lastIndexOf(";")));
-          return ok(d)?d:null;
-        }catch(e){ return null; }
-      }
-      try{ var c=localStorage.getItem("remoteData2"); if(c){ var cd=JSON.parse(c); if(ok(cd)&&fresh(cd)) window.ALA_DATA=cd; } }catch(e){}
-      var timer=setTimeout(load,3500);
-      try{
-        var ac=("AbortController" in window)?new AbortController():null;
-        if(ac) setTimeout(function(){ ac.abort(); },3300);
-        fetch(REMOTE+"?t="+Date.now(),{cache:"no-store",signal:ac?ac.signal:undefined})
-          .then(function(r){ if(!r.ok) throw new Error("http"); return r.text(); })
-          .then(function(t){
-            var d=parse(t);
-            if(d&&fresh(d)){ window.ALA_DATA=d; try{ localStorage.setItem("remoteData2",JSON.stringify(d)); }catch(e){} }
-          })
-          .catch(function(){})
-          .then(function(){ clearTimeout(timer); load(); });
-      }catch(e){ clearTimeout(timer); load(); }
-    })();
-  </script>
-  <script>
-    // تسجيل الـ service worker (بيشتغل على HTTPS أو localhost بس)
-    // updateViaCache none: المتصفح ما يستخدمش نسخة قديمة من sw.js نفسه.
-    // controllerchange: أول ما عامل جديد يمسك الصفحة، ريفريش مرة واحدة علشان الزائر يشوف النسخة الجديدة.
-    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
-      var hadController = !!navigator.serviceWorker.controller;
-      navigator.serviceWorker.addEventListener("controllerchange", function () {
-        if (hadController && !window.__swReloaded) { window.__swReloaded = true; location.reload(); }
-      });
-      navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
-        if (reg && reg.update) reg.update();
-      }).catch(function () {});
-    }
-  </script>
+<script src="data.js"></script>
+<script src="app.js"></script>
 <script>
-    // زرار تحميل الـ APK: يظهر في الموقع بس، مش جوه التطبيق ولا لو الموقع متثبت كتطبيق.
-    (function(){
-      var inApp=location.protocol==="file:"||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
-      var b=document.getElementById("dlApk"); if(b&&!inApp) b.hidden=false;
-    })();
-  </script>
+  // تسجيل الـ service worker (بيشتغل على HTTPS أو localhost بس)
+  // updateViaCache none: المتصفح ما يستخدمش نسخة قديمة من sw.js نفسه.
+  // controllerchange: أول ما عامل جديد يمسك الصفحة، ريفريش مرة واحدة علشان الزائر يشوف النسخة الجديدة.
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    var hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (hadController && !window.__swReloaded) { window.__swReloaded = true; location.reload(); }
+    });
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
+      if (reg && reg.update) reg.update();
+    }).catch(function () {});
+  }
+</script>
 </body>
 </html>

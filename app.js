@@ -1,282 +1,588 @@
-// الصفحة بتتبني من data.js بس. مفيش بيانات هنا.
-(function(){
+/* ع الطريق — نسخة 22 */
+(function () {
+  'use strict';
+
   var D = window.ALA_DATA;
-  var $ = function(id){ return document.getElementById(id); };
-  var BADGE = { reported:"مذكور في مصدر", conflict:"متضارب", confirmed:"متأكد" };
-  var MODE = { train:"قطار", bus:"أتوبيس" };
-  var company = function(id){ return D.companies.filter(function(c){return c.id===id;})[0]; };
+  var REMOTE = 'https://aahsdfsdfha123-ops.github.io/Al-tarreq/data.js';
+  var TRIP_KEY = 'alaTrips22';
+  var LAST_ROUTE_KEY = 'alaLastRoute22';
+  var LIMIT = 6;
 
-  function el(tag, cls, html){ var e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; }
-  function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
-  function badge(st){ return (st&&BADGE[st])?'<span class="badge '+st+'">'+BADGE[st]+'</span>':""; }
-  function srcLinks(ids){
-    if(!ids) return "";
-    if(!Array.isArray(ids)) ids=[ids];
-    var h=ids.map(function(i){ var s=D.sources[i]; return s?'<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.title)+'</a>':""; }).filter(Boolean).join(" · ");
-    return h?'<div class="srcs">المصدر: '+h+'</div>':"";
-  }
-  function arDate(iso){
-    var m=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"], p=iso.split("-");
-    return parseInt(p[2],10)+" "+m[parseInt(p[1],10)-1]+" "+p[0];
-  }
-  function priceTxt(p){ var s=String(p==null?"":p).trim(); if(!s) return ""; if(/[0-9]$/.test(s)&&!/ج$/.test(s)) s+=" ج"; return s; }
-  function nowHM(){ var d=new Date(); return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2); }
-
-  $("lastChecked").textContent = arDate(D.lastChecked);
-
-  var mode = "train", route = null, offerFilter = "all", stationFilter = "all";
-  function stationById(r,id){ if(!r||!Array.isArray(r.stations)) return null; return r.stations.filter(function(s){return s.id===id;})[0]; }
-  function hasStations(){ return !!(route&&Array.isArray(route.stations)&&route.stations.length); }
-
-  // ---------- القوائم ----------
-  function modeOffers(r){ return r.offers.filter(function(of){return of.mode===mode;}); }
-  function fillRoutes(){
-    var s=$("selRoute"); s.innerHTML="";
-    var rs=D.routes.filter(function(r){return modeOffers(r).length;});
-    rs.forEach(function(r){ var o=document.createElement("option"); o.value=r.id; o.textContent=r.from+" ← "+r.to; s.appendChild(o); });
-    if(!rs.length){ route=null; return; }
-    if(!route||!rs.filter(function(r){return r===route;}).length) route=rs[0];
-    s.value=route.id;
-  }
-  function fillCompanies(){
-    var s=$("selCompany"); s.innerHTML="";
-    var cos={}, nco=0;
-    modeOffers(route).forEach(function(of){ if(!cos[of.companyId]){ cos[of.companyId]=1; nco++; } });
-    var o=document.createElement("option"); o.value="all"; o.textContent="كل الشركات ("+nco+")"; s.appendChild(o);
-    modeOffers(route).forEach(function(of){
-      var c=company(of.companyId);
-      var op=document.createElement("option"); op.value=of.id; var dup=modeOffers(route).filter(function(x){return x.companyId===of.companyId;}).length>1; op.textContent=(dup?of.label:(c?c.name.split(" (")[0]:of.label))+" ("+MODE[of.mode]+")"; s.appendChild(op);
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
     });
-    s.value=offerFilter;
+  };
+
+  var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  function arDate(iso) {
+    var p = String(iso || '').split('-');
+    if (p.length < 3) return iso || '';
+    return parseInt(p[2], 10) + ' ' + (MONTHS[parseInt(p[1], 10) - 1] || '') + ' ' + p[0];
   }
-  function fillStations(){
-    var s=$("selStation"); s.innerHTML="";
-    var lab=s.parentNode; if(lab&&lab.tagName==="LABEL") lab.hidden=!hasStations();
-    var sm=$("optSummary"); if(sm) sm.textContent=hasStations()?"فلتر اختياري: الشركة والمحطة":"فلتر اختياري: الشركة";
-    if(!hasStations()){ stationFilter="all"; return; }
-    var o=document.createElement("option"); o.value="all"; o.textContent="كل المحطات"; s.appendChild(o);
-    var seen={};
-    modeOffers(route).forEach(function(of){
-      if(offerFilter!=="all" && of.id!==offerFilter) return;
-      of.from.forEach(function(id){ if(seen[id]) return; seen[id]=1; var st=stationById(route,id); if(!st) return;
-        var op=document.createElement("option"); op.value=id; op.textContent=st.name; s.appendChild(op); });
-    });
-    if(!seen[stationFilter]) stationFilter="all";
-    s.value=stationFilter;
+  function norm(s) {
+    return String(s || '')
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ؤ/g, 'و')
+      .replace(/ئ/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .replace(/\s+/g, ' ')
+      .trim();
   }
 
-  // ---------- كارت عرض شركة ----------
-  function renderOffer(of){
-    var c=company(of.companyId)||{name:of.label,phones:[]};
-    var card=el("article","offer");
-    var head='<div class="row-top"><h3>'+esc(of.label)+' <span class="mode">'+MODE[of.mode]+'</span></h3>'+badge(of.status)+'</div>';
-    var btns="";
-    if(c.site) btns+='<a class="btnlink" href="'+esc(c.site)+'" target="_blank" rel="noopener">الموقع</a>';
-    (c.phones||[]).forEach(function(p){ btns+='<a class="btnlink" href="tel:'+esc(p.num)+'">'+esc(p.label)+': <span class="num">'+esc(p.num)+'</span></a>'; });
-    card.innerHTML=head+(btns?'<div>'+btns+'</div>':"");
+  var company = function (id) {
+    for (var i = 0; i < D.companies.length; i++) if (D.companies[i].id === id) return D.companies[i];
+    return { id: id, name: id, type: 'bus' };
+  };
+  function modeName(m) { return m === 'train' ? 'قطار' : 'أتوبيس'; }
+  function routeById(id) {
+    for (var i = 0; i < D.routes.length; i++) if (D.routes[i].id === id) return D.routes[i];
+    return null;
+  }
+  function offersOf(r, mode) {
+    return r.offers.filter(function (o) { return mode === 'all' || o.mode === mode; });
+  }
+  function tripsCount(r, mode) {
+    return offersOf(r, mode).reduce(function (n, o) { return n + o.trips.length; }, 0);
+  }
+  function money(n) {
+    var r = Math.round(n * 100) / 100;
+    return (r % 1 === 0) ? String(r) : r.toFixed(2);
+  }
+  function priceText(p) {
+    if (!p) return '';
+    var s = String(p).trim();
+    var nums = s.match(/\d+(?:\.\d+)?/g);
+    if (!nums) return s;
+    var vals = nums.map(Number);
+    var min = Math.min.apply(null, vals);
+    if (vals.length === 1) return money(min) + ' ج';
+    return 'من ' + money(min) + ' ج';
+  }
 
-    // الرحلات + فلاتر
-        var state="all";
-    var bar=el("div","filters");
-    var groups=[{id:"all",label:"الكل"}].concat(of.groups||[]).concat([{id:"later",label:"من دلوقتي",alt:true}]);
-    groups.forEach(function(gp){ var b=el("button", gp.id==="all"?"on"+(gp.alt?" alt":""):(gp.alt?"alt":""), esc(gp.label)); b.type="button"; b.setAttribute("data-f",gp.id); bar.appendChild(b); });
-    card.appendChild(bar);
-    var count=el("p","muted small"); card.appendChild(count);
-    var list=el("div","trains"); card.appendChild(list);
-    var moreBtn=el("button","morebtn",""); moreBtn.type="button"; card.appendChild(moreBtn);
-    var LIMIT=12, expanded=false;
-    function draw(){
-      list.innerHTML=""; var n=nowHM();
-      var rows=of.trips.filter(function(t){ return state==="all"||(state==="later"?t.dep>=n:t.group===state); });
-      var vis=expanded?rows:rows.slice(0,LIMIT);
-      moreBtn.hidden=rows.length<=LIMIT;
-      moreBtn.textContent=expanded?"عرض أقل":"عرض كل الرحلات ("+rows.length+")";
-      vis.forEach(function(t){
-        list.appendChild(el("div","train",
-          '<div class="times">'+esc(t.dep)+(t.arr?'<span>←</span>'+esc(String(t.arr).replace(/\s*\(.*\)\s*$/,"")):"")+(/\(/.test(String(t.arr||""))?'<small class="nextday">'+esc((String(t.arr).match(/\((.*)\)/)||[])[1]||"")+'</small>':"")+'</div>'+
-          '<div><strong>'+esc(t.type)+'</strong>'+(t.no?' <span class="no">قطار '+esc(t.no)+'</span>':"")+'</div>'+
-          '<div class="meta">'+(t.dur?'المدة '+esc(t.dur):"")+'</div>'+
-          '<div class="meta">'+(t.note?esc(t.note):"")+'</div>'+
-          '<div class="pr">'+(t.price?esc(priceTxt(t.price))+' '+badge(of.status):'<span class="muted">السعر مش في المصدر</span>')+'</div>'));
+  // ---------- الحفظ ----------
+  var saved = [];
+  try { saved = JSON.parse(localStorage.getItem(TRIP_KEY) || '[]') || []; } catch (e) { saved = []; }
+  function persist() {
+    try { localStorage.setItem(TRIP_KEY, JSON.stringify(saved)); } catch (e) {}
+    paintSavedBadge();
+  }
+  function tripKey(routeId, offerId, t) { return routeId + '|' + offerId + '|' + t.dep + '|' + (t.no || t.type || ''); }
+  function isSaved(k) {
+    for (var i = 0; i < saved.length; i++) if (saved[i].k === k) return true;
+    return false;
+  }
+  function toggleSave(route, offer, t) {
+    var k = tripKey(route.id, offer.id, t);
+    var i = -1;
+    for (var j = 0; j < saved.length; j++) if (saved[j].k === k) { i = j; break; }
+    if (i >= 0) { saved.splice(i, 1); }
+    else {
+      saved.unshift({
+        k: k, routeId: route.id, from: route.from, to: route.to,
+        companyId: offer.companyId, mode: offer.mode,
+        dep: t.dep, arr: t.arr || '', dur: t.dur || '', type: t.type || '',
+        no: t.no || '', price: t.price || '', note: t.note || '', savedAt: Date.now()
       });
-      var msg=rows.length+" رحلة من "+of.trips.length;
-      if(state==="later") msg+=" (بعد "+n+" بتوقيت جهازك)";
-      if(!rows.length) msg=state==="later"?"مفيش رحلات بعد دلوقتي. جرب بكرة الصبح.":"مفيش رحلات.";
-      count.textContent=msg;
     }
-    bar.addEventListener("click",function(e){
-      var b=e.target.closest("button"); if(!b) return;
-      state=b.getAttribute("data-f"); expanded=false;
-      [].forEach.call(bar.children,function(x){x.classList.toggle("on",x===b);});
-      draw();
-    });
-    moreBtn.addEventListener("click",function(){ expanded=!expanded; draw(); });
-    draw();
-
-    function more(title,html){ var d=el("details","more"); d.innerHTML="<summary>"+title+"</summary><div class=\"more-in\">"+html+"</div>"; card.appendChild(d); return d; }
-    // الدرجات (أصغر، مطوية)
-    if(of.classes && of.classes.length){
-      var ch='<div class="chips">'+of.classes.map(function(k){
-        var pr=(k.prices||[]).map(function(p){ return esc(p.cls)+" "+p.egp+" ج"; }).join(" / ");
-        return '<div class="chip"><strong>'+esc(k.name)+'</strong> '+badge(k.status)+(pr?'<div class="small">'+pr+'</div>':"")+(k.note?'<div class="small muted">'+esc(k.note)+'</div>':"")+(k.priceNote?'<div class="small muted">'+esc(k.priceNote)+'</div>':"")+'</div>';
-      }).join("")+'</div>';
-      more("أنواع القطارات والأسعار",ch);
-    }
-    // المحطات (بتظهر لو البيانات فيها محطات)
-    if(Array.isArray(of.from)&&of.from.length&&Array.isArray(of.to)){
-    var sh='<h4>أماكن الركوب</h4><ul class="plain">';
-    of.from.forEach(function(id){ var st=stationById(route,id); if(!st) return;
-      sh+='<li'+(id===stationFilter?' class="hl"':"")+'>'+esc(st.name)+' '+badge(st.status)+(st.note?'<div class="small muted">'+esc(st.note)+'</div>':"")+'</li>'; });
-    sh+='</ul><h4>أماكن الوصول</h4><ul class="plain">';
-    of.to.forEach(function(id){ var st=stationById(route,id); if(!st) return;
-      sh+='<li>'+esc(st.name)+' '+badge(st.status)+(st.note?'<div class="small muted">'+esc(st.note)+'</div>':"")+'</li>'; });
-    sh+='</ul>';
-    more("أماكن الركوب والوصول",sh);
-    }
-    // ملاحظات + إزاي تحجز
-    var bk=(route.booking&&route.booking[of.mode])||[];
-    var nh=(of.note?'<p class="muted small">'+esc(of.note)+'</p>':"")+(bk.length?'<h4>إزاي تحجز</h4><ul class="plain">'+bk.map(function(t){return '<li>'+esc(t)+'</li>';}).join("")+'</ul>':"");
-    if(nh) more("ملاحظات وإزاي تحجز",nh);
-    // المصادر
-    var sr=srcLinks(of.source);
-    (of.classes||[]).forEach(function(k){ sr+=srcLinks(k.source); });
-    if(sr) more("المصادر",sr);
-    return card;
+    persist();
+    return i < 0;
+  }
+  function paintSavedBadge() {
+    var btn = document.querySelector('.tabbar button[data-tab="trips"]');
+    if (!btn) return;
+    var b = btn.querySelector('.cnt');
+    if (!saved.length) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('span'); b.className = 'cnt'; btn.appendChild(b); }
+    b.textContent = saved.length;
   }
 
-  function renderResults(){
-    var box=$("results"); box.innerHTML="";
-    if(!route){ box.appendChild(el("p","muted","مفيش مسارات للنوع ده لسه.")); $("routeSummary").textContent=""; $("routeOther").textContent=""; return; }
-    $("routeSummary").textContent=route.summary||"";
-    var shown=0;
-    modeOffers(route).forEach(function(of){
-      if(offerFilter!=="all" && of.id!==offerFilter) return;
-      if(hasStations() && stationFilter!=="all" && of.from.indexOf(stationFilter)<0) return;
-      box.appendChild(renderOffer(of)); shown++;
-    });
-    if(!shown) box.appendChild(el("p","muted","مفيش رحلات بالاختيار ده. غيّر الشركة أو المحطة."));
-    $("routeOther").textContent=route.otherNote||"";
+  // ---------- الحالة ----------
+  var state = {
+    tab: 'home',
+    routeId: null,
+    mode: 'all',
+    company: 'all',
+    query: '',
+    open: {},     // offerId -> كل الرحلات؟
+    filter: {},   // offerId -> group id
+  };
+  try { state.routeId = localStorage.getItem(LAST_ROUTE_KEY); } catch (e) {}
+  if (!routeById(state.routeId)) state.routeId = D.routes[0].id;
+
+  // ---------- أيقونات ----------
+  var ICON = {
+    train: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="13" rx="3"/><path d="M5 11h14M9 20l1.6-3.5M15 20l-1.6-3.5"/></svg>',
+    bus: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="14" rx="3"/><path d="M4 11h16M7 17.5v2.5M17 17.5v2.5"/></svg>',
+    bookmark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10a1 1 0 011 1v15l-6-4-6 4V5a1 1 0 011-1z"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg>'
+  };
+  function logoHTML(c) {
+    if (c.logo) return '<span class="logo-tile"><img src="' + esc(c.logo) + '" alt="شعار ' + esc(c.name) + '"></span>';
+    return '<span class="logo-tile ph">' + (c.type === 'train' ? ICON.train : ICON.bus) + '</span>';
   }
 
-  $("selRoute").addEventListener("change",function(e){
-    route=D.routes.filter(function(r){return r.id===e.target.value;})[0];
-    offerFilter="all"; stationFilter="all"; fillCompanies(); fillStations(); renderResults();
-  });
-  $("selCompany").addEventListener("change",function(e){ offerFilter=e.target.value; stationFilter="all"; fillStations(); renderResults(); });
-  $("selStation").addEventListener("change",function(e){ stationFilter=e.target.value; renderResults(); });
-  function refill(){ offerFilter="all"; stationFilter="all"; fillRoutes(); if(route){ fillCompanies(); fillStations(); } else { $("selCompany").innerHTML=""; $("selStation").innerHTML=""; } renderResults(); }
-  $("modes").addEventListener("click",function(e){
-    var b=e.target.closest("button"); if(!b) return;
-    mode=b.getAttribute("data-mode");
-    [].forEach.call($("modes").children,function(x){x.classList.toggle("on",x===b);});
-    refill();
-  });
-  refill();
+  // ---------- شرائح الخطوط السريعة ----------
+  var QUICK = ['cairo-alexandria', 'alex-cairo', 'cairo-assiut', 'cairo-minya', 'cairo-luxor', 'cairo-aswan'];
+  function paintChips() {
+    var box = $('quickChips');
+    box.innerHTML = '';
+    QUICK.forEach(function (id) {
+      var r = routeById(id);
+      if (!r) return;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip' + (id === state.routeId && state.tab === 'home' && !state.query ? ' on' : '');
+      b.innerHTML = esc(r.from) + ' <span class="ar">←</span> ' + esc(r.to);
+      b.addEventListener('click', function () {
+        state.routeId = id;
+        state.mode = 'all';
+        state.company = 'all';
+        state.query = '';
+        $('q').value = '';
+        $('qx').hidden = true;
+        try { localStorage.setItem(LAST_ROUTE_KEY, id); } catch (e) {}
+        showTab('home');
+        paintAll();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      box.appendChild(b);
+    });
+  }
+
+  // ---------- الرئيسية ----------
+  function paintRouteHead() {
+    var r = routeById(state.routeId);
+    var tCount = tripsCount(r, 'train'), bCount = tripsCount(r, 'bus');
+    var bits = [];
+    if (tCount) bits.push(tCount + ' قطار');
+    if (bCount) bits.push(bCount + ' أتوبيس');
+    var seg = '';
+    if (tCount && bCount) {
+      seg = '<div class="segmented" id="seg">' +
+        ['all', 'train', 'bus'].map(function (m) {
+          return '<button type="button" data-mode="' + m + '"' + (state.mode === m ? ' class="on"' : '') + '>' +
+            (m === 'all' ? 'الكل' : m === 'train' ? 'قطارات' : 'أتوبيسات') + '</button>';
+        }).join('') + '</div>';
+    }
+    var cos = [];
+    offersOf(r, state.mode).forEach(function (o) {
+      if (!cos.some(function (x) { return x.id === o.companyId; })) cos.push({ id: o.companyId, name: company(o.companyId).name });
+    });
+    if (!cos.some(function (x) { return x.id === state.company; })) state.company = 'all';
+    var coRow = cos.length > 1
+      ? '<div class="trip-filters co-filter" id="coFilter">' +
+          '<button type="button" data-co="all"' + (state.company === 'all' ? ' class="on"' : '') + '>كل الشركات</button>' +
+          cos.map(function (x) {
+            return '<button type="button" data-co="' + esc(x.id) + '"' + (state.company === x.id ? ' class="on"' : '') + '>' + esc(x.name) + '</button>';
+          }).join('') + '</div>'
+      : '';
+    $('routeHead').innerHTML =
+      '<div class="route-line">' + esc(r.from) + ' <span class="arrow">←</span> ' + esc(r.to) + '</div>' +
+      '<p class="route-sub">' + bits.join(' · ') + ' · من مواقع الشركات الرسمية</p>' + seg + coRow;
+    var s = $('seg');
+    if (s) s.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      state.mode = b.getAttribute('data-mode');
+      state.company = 'all';
+      paintRouteHead();
+      paintOffers();
+    });
+    var cf = $('coFilter');
+    if (cf) cf.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      state.company = b.getAttribute('data-co');
+      paintRouteHead();
+      paintOffers();
+    });
+  }
+
+  function tripRow(r, o, t) {
+    var k = tripKey(r.id, o.id, t);
+    var on = isSaved(k);
+    var bits = ['<b>' + esc(t.type || modeName(o.mode)) + '</b>'];
+    if (t.no) bits.push('<span class="no">' + esc(t.no) + '</span>');
+    if (t.dur) bits.push('<span>' + esc(t.dur) + '</span>');
+    var mid = bits.join('<i class="dot">·</i>') + (t.note ? '<span class="tn">' + esc(t.note) + '</span>' : '');
+    return '<li class="trip">' +
+      '<span class="times"><b>' + esc(t.dep) + '</b>' + (t.arr ? '<i>←</i><b>' + esc(String(t.arr).replace(/\s*\(.*\)\s*$/, '')) + '</b>' : '') + '</span>' +
+      '<span class="mid">' + mid + '</span>' +
+      '<span class="price">' + esc(priceText(t.price)) + '</span>' +
+      '<button type="button" class="save' + (on ? ' on' : '') + '" data-k="' + esc(k) + '" aria-label="حفظ الرحلة في رحلاتي" aria-pressed="' + on + '">' + ICON.bookmark + '</button>' +
+      '</li>';
+  }
+
+  function offerCard(r, o) {
+    var c = company(o.companyId);
+    var gid = state.filter[o.id] || 'all';
+    var open = !!state.open[o.id];
+    var groups = (o.groups || []).filter(function (g) { return o.trips.some(function (t) { return t.group === g.id; }); });
+    var trips = o.trips.filter(function (t) { return gid === 'all' || t.group === gid; })
+      .slice().sort(function (a, b) { return a.dep < b.dep ? -1 : 1; });
+    var shown = open ? trips : trips.slice(0, LIMIT);
+
+    var h = '<article class="offer" data-offer="' + esc(o.id) + '">' +
+      '<div class="offer-head">' + logoHTML(c) +
+      '<div class="offer-title"><h3>' + esc(c.name) + ' <span class="tag ' + (o.mode === 'train' ? '' : 'bus') + '">' + modeName(o.mode) + '</span></h3></div>' +
+      (c.site ? '<a class="site-btn" href="' + esc(c.site) + '" target="_blank" rel="noopener">الموقع ↗</a>' : '') +
+      '</div>' +
+      (o.note ? '<p class="offer-note">' + esc(o.note) + '</p>' : '');
+
+    if (groups.length > 1) {
+      h += '<div class="trip-filters">' +
+        '<button type="button" data-g="all"' + (gid === 'all' ? ' class="on"' : '') + '>الكل</button>' +
+        groups.map(function (g) {
+          return '<button type="button" data-g="' + esc(g.id) + '"' + (gid === g.id ? ' class="on"' : '') + '>' + esc(g.label) + '</button>';
+        }).join('') + '</div>';
+    }
+
+    h += '<ul class="trips">' + shown.map(function (t) { return tripRow(r, o, t); }).join('') + '</ul>';
+
+    if (trips.length > LIMIT) {
+      h += '<button type="button" class="more">' + (open ? 'عرض أقل' : 'عرض كل الرحلات (' + trips.length + ')') + '</button>';
+    }
+    if (o.classes && o.classes.length) {
+      h += '<details class="classes"><summary>أنواع ' + (o.mode === 'train' ? 'القطارات' : 'الأتوبيسات') + ' والأسعار</summary><div class="classes-list">' +
+        o.classes.map(function (k) {
+          var pr = (k.prices || []).map(function (p) { return esc(p.cls) + ' ' + esc(p.egp) + ' ج'; }).join(' / ');
+          return '<div class="cls"><b>' + esc(k.name) + '</b>' + (pr ? '<span>' + pr + '</span>' : '') + '</div>';
+        }).join('') + '</div></details>';
+    }
+    return h + '</article>';
+  }
+
+  function paintOffers() {
+    var r = routeById(state.routeId);
+    var list = offersOf(r, state.mode).filter(function (o) {
+      return state.company === 'all' || o.companyId === state.company;
+    });
+    $('offers').innerHTML = list.length
+      ? list.map(function (o) { return offerCard(r, o); }).join('')
+      : '<p class="empty">مفيش عروض للنوع ده على الخط ده.</p>';
+  }
+
+  // ---------- البحث ----------
+  function paintSearch() {
+    var q = norm(state.query);
+    var list = $('searchList');
+    if (!q) { $('searchPanel').hidden = true; $('routePanel').hidden = false; return; }
+    $('searchPanel').hidden = false;
+    $('routePanel').hidden = true;
+    var hits = D.routes.filter(function (r) {
+      return norm(r.from + ' ' + r.to).indexOf(q) >= 0 || norm(r.from).indexOf(q) >= 0 || norm(r.to).indexOf(q) >= 0;
+    });
+    if (!hits.length) {
+      list.innerHTML = '<p class="empty">مفيش خط بالاسم ده. جرّب اسم مدينة تانية زي القاهرة أو الإسكندرية.</p>';
+      return;
+    }
+    list.innerHTML = hits.map(function (r) {
+      var n = r.offers.reduce(function (a, o) { return a + o.trips.length; }, 0);
+      return '<button type="button" class="res" data-route="' + esc(r.id) + '">' +
+        '<span class="rt">' + esc(r.from) + ' ← ' + esc(r.to) + '</span>' +
+        '<span class="rc">' + n + ' رحلة</span></button>';
+    }).join('');
+  }
+
+  // ---------- رحلاتي ----------
+  function nextRun(hhmm) {
+    var p = String(hhmm || '').split(':');
+    var now = new Date();
+    var t = new Date(now.getFullYear(), now.getMonth(), now.getDate(), parseInt(p[0] || 0, 10), parseInt(p[1] || 0, 10), 0, 0);
+    if (t.getTime() <= now.getTime()) t.setDate(t.getDate() + 1);
+    return t;
+  }
+  function leftText(ms) {
+    var min = Math.max(1, Math.round(ms / 60000));
+    var h = Math.floor(min / 60), m = min % 60;
+    return h ? h + ' ساعة' + (m ? ' و' + m + ' دقيقة' : '') : m + ' دقيقة';
+  }
+  function dayWord(d) {
+    var now = new Date();
+    var a = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var b = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    var diff = Math.round((b - a) / 86400000);
+    return diff === 0 ? 'النهاردة' : diff === 1 ? 'بكرة' : '';
+  }
+
+  function paintSaved() {
+    var box = $('savedList');
+    $('tripsCount').textContent = saved.length ? saved.length + ' رحلة محفوظة على جهازك' : '';
+    if (!saved.length) {
+      box.innerHTML = '<p class="empty">لسه محفظتش رحلات. افتح أي خط من الرئيسية واضغط علامة الحفظ جنب الرحلة، وهتلاقيها هنا.<br>الرحلات المحفوظة بتفضل على جهازك حتى لو قفلت التطبيق.</p>';
+      return;
+    }
+    box.innerHTML = saved.map(function (s, i) {
+      var c = company(s.companyId);
+      var nx = nextRun(s.dep);
+      var ms = nx.getTime() - Date.now();
+      var word = dayWord(nx);
+      var when = word + ' ' + s.dep;
+      return '<article class="card">' +
+        '<div class="saved-head">' + logoHTML(c) +
+        '<div style="flex:1;min-width:0"><div class="rt">' + esc(s.from) + ' ← ' + esc(s.to) + '</div>' +
+        '<div class="saved-meta">' + esc(c.name) + ' · ' + modeName(s.mode) + (s.no ? ' · ' + esc(s.no) : '') + ' · ' + esc(dayWord(nx)) + '</div></div>' +
+        '<button type="button" class="del" data-i="' + i + '" aria-label="شيل الرحلة من رحلاتي">' + ICON.trash + '</button></div>' +
+        '<div class="saved-times"><b>' + esc(s.dep) + '</b><i>←</i><b>' + esc(s.arr || '—') + '</b>' +
+        (s.dur ? '<span class="muted small">' + esc(s.dur) + '</span>' : '') +
+        (s.price ? '<span class="muted small">· ' + esc(priceText(s.price)) + '</span>' : '') + '</div>' +
+        (s.note ? '<div class="saved-meta">' + esc(s.note) + '</div>' : '') +
+        '<div class="countdown">⏱ باقي ' + leftText(ms) + '</div>' +
+        '</article>';
+    }).join('');
+  }
 
   // ---------- الشركات ----------
-  var cf="all";
-  function renderCompanies(){
-    var box=$("coList"); box.innerHTML="";
-    D.companies.filter(function(c){return cf==="all"||c.type===cf;}).forEach(function(c){
-      var h='<div class="row-top"><h4>'+esc(c.name)+'</h4>'+badge(c.status)+'</div>';
-      h+='<p class="muted small">'+(c.type==="train"?"قطارات":"أتوبيس")+(c.full?' · '+esc(c.full):"")+'</p>';
-      if(c.note) h+='<p class="small">'+esc(c.note)+'</p>';
-      if(c.site) h+='<a class="btnlink" href="'+esc(c.site)+'" target="_blank" rel="noopener">الموقع</a>';
-      else if(c.siteNote) h+='<p class="small muted">'+esc(c.siteNote)+'</p>';
-      (c.phones||[]).forEach(function(p){ h+='<a class="btnlink" href="tel:'+esc(p.num)+'">'+esc(p.label)+': <span class="num">'+esc(p.num)+'</span></a>'; });
-      if(c.apps) h+='<p class="small muted">'+esc(c.apps)+'</p>';
-      h+=srcLinks(c.source);
-      box.appendChild(el("div","card",h));
-    });
+  function paintCompanies() {
+    $('companyList').innerHTML = D.companies.map(function (c) {
+      return '<article class="card">' +
+        '<div class="co-head">' + logoHTML(c) +
+        '<div style="flex:1;min-width:0"><h3 class="card-title" style="margin:0">' + esc(c.name) + ' <span class="tag ' + (c.type === 'train' ? '' : 'bus') + '">' + modeName(c.type) + '</span></h3>' +
+        (c.full && c.full !== c.name ? '<div class="saved-meta">' + esc(c.full) + '</div>' : '') + '</div>' +
+        (c.site ? '<a class="site-btn" href="' + esc(c.site) + '" target="_blank" rel="noopener">الموقع ↗</a>' : '') +
+        '</div>' +
+        (c.note ? '<p class="co-note">' + esc(c.note) + '</p>' : '') +
+        ((c.phones && c.phones.length) ? '<p class="co-note">' + c.phones.map(function (p) {
+          return esc(p.label) + ': <a href="tel:' + esc(p.num) + '">' + esc(p.num) + '</a>';
+        }).join(' · ') + '</p>' : '') +
+        '</article>';
+    }).join('');
   }
-  $("coFilters").addEventListener("click",function(e){
-    var b=e.target.closest("button"); if(!b) return;
-    cf=b.getAttribute("data-f");
-    [].forEach.call($("coFilters").children,function(x){x.classList.toggle("on",x===b);});
-    renderCompanies();
-  });
-  renderCompanies();
 
   // ---------- المصادر ----------
-  Object.keys(D.sources).forEach(function(k){
-    var s=D.sources[k];
-    $("srcList").appendChild(el("li","",'<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.title)+'</a><div class="muted small">اتفتح بتاريخ '+arDate(s.date)+'</div>'));
-  });
+  function paintSources() {
+    var keys = Object.keys(D.sources);
+    $('sourceList').innerHTML = keys.map(function (k, i) {
+      var s = D.sources[k];
+      return '<article class="card src-card"><span class="num">' + (i + 1) + '</span><div style="flex:1;min-width:0">' +
+        '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.title) + '</a>' +
+        '<div class="u">' + esc(s.url) + '</div>' +
+        '<div class="saved-meta">اتفتح بتاريخ ' + esc(arDate(s.date)) + '</div></div></article>';
+    }).join('') +
+      '<p class="small muted" style="text-align:center;padding:4px 8px">البيانات اللي في التطبيق اتجمعت من المصادر دي بتاريخ ' + esc(arDate(D.lastChecked)) + '.</p>';
+  }
+
+  // ---------- معلومات ----------
+  function paintInfo() {
+    $('dataDate').textContent = arDate(D.lastChecked);
+    $('version').textContent = 'ع الطريق · الإصدار ' + (D.app.version || '22');
+    $('netState').textContent = navigator.onLine
+      ? 'التطبيق شغال من غير نت. البيانات محفوظة جوه التطبيق، والتحديث بيتم لما تضغط الزرار.'
+      : 'مفيش نت دلوقتي، وده مش مشكلة: كل المواعيد محفوظة جوه التطبيق.';
+  }
+  function parseData(txt) {
+    try {
+      var i = txt.indexOf('window.ALA_DATA');
+      if (i < 0) return null;
+      var d = JSON.parse(txt.slice(txt.indexOf('=', i) + 1, txt.lastIndexOf(';')));
+      if (!d || !Array.isArray(d.routes) || !d.routes.length || !Array.isArray(d.companies) || !d.sources) return null;
+      return d;
+    } catch (e) { return null; }
+  }
+  function officialOnly(d) {
+    var okIds = {}, okCo = {};
+    Object.keys(D.sources).forEach(function (k) { okIds[k] = 1; });
+    D.companies.forEach(function (c) { okCo[c.id] = 1; });
+    return d.routes.every(function (r) {
+      return r.offers && r.offers.every(function (o) {
+        return o.companyId in okCo && o.source && o.source.every(function (s) { return s in okIds; });
+      });
+    });
+  }
+  function refresh() {
+    var btn = $('refreshBtn'), msg = $('refreshMsg');
+    btn.disabled = true;
+    msg.className = 'small muted';
+    msg.textContent = 'بنجيب أحدث نسخة…';
+    var done = function (text, bad) {
+      btn.disabled = false;
+      msg.className = 'small ' + (bad ? '' : 'muted');
+      msg.textContent = text;
+    };
+    if (!navigator.onLine) { done('مفيش نت دلوقتي. البيانات اللي على جهازك شغالة لحد ' + arDate(D.lastChecked) + '.', true); return; }
+    var ctl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
+    fetch(REMOTE + '?t=' + Date.now(), { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error('http'); return r.text(); })
+      .then(function (txt) {
+        clearTimeout(timer);
+        var d = parseData(txt);
+        if (!d) throw new Error('bad');
+        if (!officialOnly(d)) throw new Error('unofficial');
+        if (String(d.lastChecked) < String(D.lastChecked)) throw new Error('old');
+        if (String(d.lastChecked) === String(D.lastChecked)) {
+          done('مفيش تحديث أحدث. بياناتك محدثة حتى ' + arDate(D.lastChecked) + '.');
+          return;
+        }
+        D = d;
+        window.ALA_DATA = d;
+        try { localStorage.removeItem('alaRemote22'); } catch (e) {}
+        paintAll();
+        done('اتحدثت البيانات حتى ' + arDate(d.lastChecked) + '.');
+      })
+      .catch(function () {
+        clearTimeout(timer);
+        done('مش قادر يجيب تحديث دلوقتي. البيانات اللي معاك شغالة لحد ' + arDate(D.lastChecked) + '.', true);
+      });
+  }
 
   // ---------- التبويبات ----------
-  $("tabs").addEventListener("click",function(e){
-    var b=e.target.closest("button"); if(!b) return;
-    var t=b.getAttribute("data-tab");
-    [].forEach.call($("tabs").children,function(x){x.classList.toggle("on",x===b);});
-    ["trips","companies","sources"].forEach(function(k){ $("tab-"+k).hidden=(k!==t); });
+  var SCREENS = { home: 's-home', trips: 's-trips', companies: 's-companies', sources: 's-sources', info: 's-info' };
+  function showTab(tab) {
+    state.tab = tab;
+    Object.keys(SCREENS).forEach(function (k) { $(SCREENS[k]).hidden = k !== tab; });
+    Array.prototype.forEach.call(document.querySelectorAll('.tabbar button'), function (b) {
+      b.classList.toggle('on', b.getAttribute('data-tab') === tab);
+    });
+    if (tab === 'trips') paintSaved();
+    if (tab === 'companies') paintCompanies();
+    if (tab === 'sources') paintSources();
+    if (tab === 'info') paintInfo();
+    paintChips();
+    window.scrollTo({ top: 0 });
+  }
+
+  function paintAll() {
+    paintChips();
+    paintRouteHead();
+    paintOffers();
+    paintSearch();
+    paintSavedBadge();
+  }
+
+  // ---------- الأحداث ----------
+  $('tabbar').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (b) showTab(b.getAttribute('data-tab'));
   });
+
+  $('offers').addEventListener('click', function (e) {
+    var r = routeById(state.routeId);
+    var saveBtn = e.target.closest('.save');
+    if (saveBtn) {
+      var card = saveBtn.closest('.offer');
+      var o = r.offers.filter(function (x) { return x.id === card.getAttribute('data-offer'); })[0];
+      var t = null;
+      var key = saveBtn.getAttribute('data-k');
+      o.trips.forEach(function (x) { if (tripKey(r.id, o.id, x) === key) t = x; });
+      if (!t) return;
+      var nowOn = toggleSave(r, o, t);
+      saveBtn.classList.toggle('on', nowOn);
+      saveBtn.setAttribute('aria-pressed', String(nowOn));
+      return;
+    }
+    var g = e.target.closest('.trip-filters button');
+    if (g) {
+      var card2 = g.closest('.offer');
+      state.filter[card2.getAttribute('data-offer')] = g.getAttribute('data-g');
+      paintOffers();
+      return;
+    }
+    var more = e.target.closest('.more');
+    if (more) {
+      var card3 = more.closest('.offer');
+      var id = card3.getAttribute('data-offer');
+      state.open[id] = !state.open[id];
+      paintOffers();
+    }
+  });
+
+  $('q').addEventListener('input', function (e) {
+    state.query = e.target.value;
+    $('qx').hidden = !state.query;
+    paintSearch();
+  });
+  $('qx').addEventListener('click', function () {
+    state.query = '';
+    $('q').value = '';
+    $('qx').hidden = true;
+    paintSearch();
+    $('q').focus();
+  });
+  $('searchList').addEventListener('click', function (e) {
+    var b = e.target.closest('.res');
+    if (!b) return;
+    state.routeId = b.getAttribute('data-route');
+    state.mode = 'all';
+    state.query = '';
+    $('q').value = '';
+    $('qx').hidden = true;
+    try { localStorage.setItem(LAST_ROUTE_KEY, state.routeId); } catch (e2) {}
+    paintAll();
+    $('q').blur();
+  });
+  $('savedList').addEventListener('click', function (e) {
+    var b = e.target.closest('.del');
+    if (!b) return;
+    saved.splice(parseInt(b.getAttribute('data-i'), 10), 1);
+    persist();
+    paintSaved();
+  });
+  $('refreshBtn').addEventListener('click', refresh);
+  window.addEventListener('online', paintInfo);
+  window.addEventListener('offline', paintInfo);
+  window.addEventListener('scroll', function () {
+    $('topbar').classList.toggle('stuck', window.scrollY > 4);
+  }, { passive: true });
+
+  // ---------- التشغيل ----------
+  var hashTab = (location.hash || '').replace('#', '');
+  if (SCREENS[hashTab] && hashTab !== 'home') showTab(hashTab);
+  paintAll();
+  paintInfo();
+  paintCompanies();
+  paintSources();
+  setInterval(function () { if (state.tab === 'trips' && saved.length) paintSaved(); }, 60000);
 })();
 
-(function(){
-  var ib=document.getElementById("infoBtn"), box=document.getElementById("infoBox");
-  if(ib&&box) ib.addEventListener("click",function(){ box.hidden=!box.hidden; ib.setAttribute("aria-expanded",String(!box.hidden)); });
-  // مقدمة الفيديو: مرة في الجلسة، وتتخطى
-  var intro=document.getElementById("intro"), v=document.getElementById("introVid");
-  var introDone=function(){};
-  function done(){ if(!intro||intro.hidden) return; intro.hidden=true; setTimeout(function(){introDone();},250); document.documentElement.style.overflow=""; try{v.pause();}catch(e){} }
-  var seen=false; try{ seen=sessionStorage.getItem("introSeen")==="1"; }catch(e){}
-  if(intro&&seen){ intro.hidden=true; setTimeout(function(){introDone();},300); }
-  if(intro&&v&&!seen){
-    try{ sessionStorage.setItem("introSeen","1"); }catch(e){}
-    v.addEventListener("playing",function(){ v.style.opacity="1"; }); v.addEventListener("ended",done); v.addEventListener("error",done);
-    var pr=v.play(); if(pr&&pr.catch) pr.catch(done);
-    setTimeout(done,7000);
-  }
-  // نموذج التسجيل (الفوتر + كارت بعد الإنترو). بيبعت للـ endpoint لو متحدد في data.app.signupEndpoint
-  function wire(f){
-    var inp=f.querySelector("input[type=email],input[type=tel]"), msg=f.querySelector(".sgmsg");
-    f.addEventListener("change",function(e){
-      if(e.target.type!=="radio") return;
-      var em=e.target.value==="email";
-      inp.type=em?"email":"tel"; inp.inputMode=em?"email":"tel"; inp.placeholder=em?"name@example.com":"01xxxxxxxxx"; inp.value="";
+
+/* تسجيل البيانات وزرار تحميل الـ APK: من الموقع بس، والتطبيق مش بيستخدمهم. */
+(function () {
+  'use strict';
+  var D = window.ALA_DATA || {}, ap = D.app || {};
+  var form = document.getElementById('signupForm');
+  if (form) {
+    var inp = form.querySelector('input[type=email],input[type=tel]');
+    var msg = form.querySelector('.sgmsg');
+    form.addEventListener('change', function (e) {
+      if (e.target.type !== 'radio') return;
+      var em = e.target.value === 'email';
+      inp.type = em ? 'email' : 'tel';
+      inp.inputMode = em ? 'email' : 'tel';
+      inp.placeholder = em ? 'name@example.com' : '01xxxxxxxxx';
+      inp.value = '';
     });
-    f.addEventListener("submit",function(e){
+    form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var val=inp.value.trim(), em=inp.type==="email";
-      var ok=em?/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val):/^\+?[0-9]{8,15}$/.test(val.replace(/[\s-]/g,""));
-      if(!ok){ msg.textContent=em?"اكتب إيميل صحيح.":"اكتب رقم موبايل صحيح."; return; }
-      var ap=(window.ALA_DATA&&window.ALA_DATA.app)||{}, ep=ap.signupEndpoint||"", key=ap.signupKey||"";
-      if(!ep||!key){ msg.textContent="التسجيل لسه مش شغال. هيتفعل قريبًا."; return; }
-      var btn=f.querySelector("button[type=submit]"); if(btn) btn.disabled=true; msg.textContent="جاري الإرسال...";
-      var body={access_key:key,subject:"تسجيل جديد في ع الطريق",from_name:"ع الطريق",type:em?"إيميل":"رقم موبايل",value:val,botcheck:""};
-      if(em) body.email=val;
-      var send=function(){
-        if(window.AlaNative&&window.AlaNative.post){
-          return new Promise(function(res,rej){
-            var id="p"+Date.now(); window.__nativeCbs=window.__nativeCbs||{};
-            window.__nativePost=function(i,code,txt){ var cb=window.__nativeCbs[i]; if(!cb) return; delete window.__nativeCbs[i];
-              if(code<=0){ rej(new Error(txt)); return; }
-              var j=null; try{ j=JSON.parse(txt); }catch(e){}
-              cb({ok:code>=200&&code<300,j:j}); };
-            window.__nativeCbs[id]=res;
-            window.AlaNative.post(id,ep,JSON.stringify(body));
-          });
-        }
-        return fetch(ep,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(body)})
-          .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); });
-      };
-      send()
-        .then(function(x){
-          if(x.ok&&x.j&&x.j.success){ msg.textContent="تم التسجيل. شكرًا!"; inp.value=""; try{localStorage.setItem("signupDone2","1");}catch(e2){} setTimeout(function(){ var c=document.getElementById("signupCard"); if(c) c.hidden=true; },1200); }
-          else { msg.textContent="التسجيل ما تمش. جرب تاني بعد شوية."; }
+      var val = inp.value.trim(), em = inp.type === 'email';
+      var ok = em ? /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val) : /^\+?[0-9]{8,15}$/.test(val.replace(/[\s-]/g, ''));
+      if (!ok) { msg.textContent = em ? 'اكتب إيميل صحيح.' : 'اكتب رقم موبايل صحيح.'; return; }
+      var ep = ap.signupEndpoint || '', key = ap.signupKey || '';
+      if (!ep || !key) { msg.textContent = 'التسجيل لسه مش شغال. هيتفعل قريبًا.'; return; }
+      var btn = form.querySelector('button[type=submit]');
+      if (btn) btn.disabled = true;
+      msg.textContent = 'جاري الإرسال...';
+      var body = { access_key: key, subject: 'تسجيل جديد في ع الطريق', from_name: 'ع الطريق', type: em ? 'إيميل' : 'رقم موبايل', value: val, botcheck: '' };
+      if (em) body.email = val;
+      fetch(ep, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (x) {
+          if (x.ok && x.j && x.j.success) { msg.textContent = 'تم التسجيل. شكرًا!'; inp.value = ''; }
+          else { msg.textContent = 'التسجيل ما تمش. جرب تاني بعد شوية.'; }
         })
-        .catch(function(){ msg.textContent="مفيش اتصال بالنت أو حصل خطأ. جرب تاني."; })
-        .then(function(){ if(btn) btn.disabled=false; });
+        .catch(function () { msg.textContent = 'مفيش اتصال بالنت أو حصل خطأ. جرب تاني.'; })
+        .then(function () { if (btn) btn.disabled = false; });
     });
   }
-  [].forEach.call(document.querySelectorAll("form.signup"),wire);
-  var card=document.getElementById("signupCard");
-  function showCard(){
-    var d=false,l=false; try{ d=localStorage.getItem("signupDone2")==="1"; l=sessionStorage.getItem("cardLater")==="1"; }catch(e){}
-    if(card&&!d&&!l) card.hidden=false;
+  var apk = document.getElementById('dlApk');
+  if (apk) {
+    var inApp = location.protocol === 'file:' || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    if (!inApp) apk.hidden = false;
+    var v = document.getElementById('apkVer');
+    if (v && ap.version) v.textContent = 'نسخة ' + ap.version + ' · ملف APK';
   }
-  function closeCard(){ if(card) card.hidden=true; try{ sessionStorage.setItem("cardLater","1"); }catch(e){} }
-  var later=document.getElementById("sgLater"); if(later) later.addEventListener("click",closeCard);
-  introDone=showCard;
-  var sb=document.getElementById("signupBtn"); if(sb) sb.addEventListener("click",function(){ if(card) card.hidden=false; });
 })();

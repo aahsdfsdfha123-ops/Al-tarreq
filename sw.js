@@ -1,12 +1,14 @@
 // Service worker: بيخزن ملفات الموقع والبيانات علشان يفتح من غير نت.
 // لما تغيّر أي ملف (خصوصاً data.js) غيّر رقم VERSION هنا علشان التحديث يوصل للمستخدمين.
-const VERSION = "v28";
+const VERSION = "v29";
 const CACHE = "ala-el-tareeq-" + VERSION;
 const FILES = [
   "./", "./index.html", "./style.css", "./app.js", "./data.js",
-  "./manifest.webmanifest",
-  "./icon.png", "./intro.mp4", "./intro-poster.jpg", "./favicon.png", "./icon-192.png",
-  "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png"
+  "./manifest.webmanifest", "./cairo-sub.ttf",
+  "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png",
+  "./apple-touch-icon.png", "./favicon.png",
+  "./logo-gobus.png", "./logo-bluebus.png", "./logo-otobeesy.png",
+  "./logo-ontime.png", "./logo-busmisr.png"
 ];
 
 self.addEventListener("install", (e) => {
